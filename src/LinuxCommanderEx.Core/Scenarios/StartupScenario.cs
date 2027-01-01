@@ -5,7 +5,7 @@ namespace LinuxCommanderEx.Core.Scenarios;
 /// </summary>
 public class StartupScenario
 {
-  public const string DefaultId = "systemInfo";
+  public const string DefaultId = "dashboard";
 
   private readonly ScenarioRegistry _registry;
 

@@ -1,6 +1,7 @@
 ﻿using LinuxCommanderEx.Core.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Renci.SshNet;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
@@ -122,6 +123,35 @@ namespace LinuxCommanderEx.Core.Infrastructure
       }
 
       Use(executor, config, ManagedSystem.FromConfig(config));
+    }
+
+    /// <summary>
+    /// Creates an additional executor for any remote system, without changing the managed one. The caller must dispose it.
+    /// It never asks the user: a server with an unknown host key is refused.
+    /// </summary>
+    public CommandExecutorBase CreateSeparate(RemoteSystemConfig config) =>
+      new SshCommandExecutor(serviceProvider.GetRequiredService<ILogger<SshCommandExecutor>>(), Copy(config, config.Port),
+        new HostKeyVerifier(serviceProvider.GetRequiredService<KnownHostsFile>(), new RefusingConfirmation(),
+          serviceProvider.GetRequiredService<ILogger<HostKeyVerifier>>()));
+
+    /// <summary>
+    /// Creates an additional executor for the local system. The caller must dispose it.
+    /// </summary>
+    public CommandExecutorBase CreateSeparateLocal() =>
+      new LocalCommandExecutor(serviceProvider.GetRequiredService<ILogger<LocalCommandExecutor>>());
+
+    /// <summary>
+    /// Opens an interactive shell on the connection to the managed system
+    /// </summary>
+    /// <returns>The shell, or null if the managed system is not a remote one</returns>
+    public async Task<ShellStream?> OpenShellAsync(string terminal, int columns, int rows, CancellationToken cancellationToken = default) =>
+      this.commandExecutor is SshCommandExecutor executor
+        ? await executor.OpenShellAsync(terminal, columns, rows, cancellationToken)
+        : null;
+
+    private sealed class RefusingConfirmation : IHostKeyConfirmation
+    {
+      public Task<bool> ConfirmAsync(RemoteSystemConfig config, HostKey key, CancellationToken cancellationToken) => Task.FromResult(false);
     }
 
     private (SshCommandExecutor Executor, RemoteSystemConfig Config) CreateSsh(RemoteSystemConfig remoteSystemConfig)

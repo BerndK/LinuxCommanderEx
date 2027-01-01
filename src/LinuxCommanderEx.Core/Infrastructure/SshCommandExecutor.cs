@@ -58,6 +58,20 @@ public class SshCommandExecutor : CommandExecutorBase
   /// </summary>
   public Task ConnectAsync(CancellationToken cancellationToken) => EnsureConnectedAsync(cancellationToken);
 
+  /// <summary>
+  /// Opens an interactive shell on the existing connection, so that the user does not have to log in again
+  /// </summary>
+  /// <param name="terminal">Type of the terminal, e.g. xterm-256color</param>
+  /// <param name="columns">Width of the terminal</param>
+  /// <param name="rows">Height of the terminal</param>
+  /// <param name="cancellationToken">Cancels opening the connection</param>
+  public async Task<ShellStream> OpenShellAsync(string terminal, int columns, int rows, CancellationToken cancellationToken = default)
+  {
+    await EnsureConnectedAsync(cancellationToken).ConfigureAwait(false);
+    var client = _sshClient ?? throw new InvalidOperationException("SSH connection failed");
+    return client.CreateShellStream(terminal, (uint)columns, (uint)rows, 0, 0, 65536);
+  }
+
   private async Task<CommandResult> ExecuteOnClientAsync(string command, string? standardInput, CancellationToken cancellationToken)
   {
     await EnsureConnectedAsync(cancellationToken).ConfigureAwait(false);

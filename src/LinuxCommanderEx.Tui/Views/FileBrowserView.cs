@@ -10,23 +10,26 @@ namespace LinuxCommanderEx.Tui.Views;
 /// <summary>
 /// File browser with one or two panes. Each pane shows the local or any remote system.
 /// </summary>
-public class FileBrowserView : ManagementView
+public class FileBrowserView : ManagementView, INavigationTarget
 {
   private const int ViewedBytes = 1_000_000;
   private const int MaxViewedBytes = 20_000_000;
 
   private readonly FileSystemFactory _factory;
   private readonly ILogger<FileBrowserView> _logger;
+  private readonly ScenarioNavigator _navigator;
   private readonly FilePane _leftPane = new();
   private readonly FilePane _rightPane = new() {Visible = false};
   private readonly Dictionary<Key, Func<Task>> _keys;
   private FilePane _activePane;
+  private string? _startFolder;
   private SystemSelectionPopup? _systemSelection;
   private IReadOnlyList<FileSystemSource> _selectableSources = [];
 
-  public FileBrowserView(FileSystemFactory factory, ILogger<FileBrowserView> logger) : base("Files", 2, logger)
+  public FileBrowserView(FileSystemFactory factory, ScenarioNavigator navigator, ILogger<FileBrowserView> logger) : base("Files", 2, logger)
   {
     _factory = factory;
+    _navigator = navigator;
     _logger = logger;
     _activePane = _leftPane;
 
@@ -61,7 +64,8 @@ public class FileBrowserView : ManagementView
     AddButtons(1, "",
       ("One/Two _Panes", TogglePanesAsync),
       ("S_ystem", SelectSystemAsync),
-      ("_Go to", GoToAsync));
+      ("_Go to", GoToAsync),
+      ("_Terminal", OpenTerminalAsync));
     AddRefreshButton();
 
     _keys = new Dictionary<Key, Func<Task>>
@@ -77,6 +81,9 @@ public class FileBrowserView : ManagementView
   }
 
   private FilePane OtherPane => _activePane == _leftPane ? _rightPane : _leftPane;
+
+  /// <param name="argument">The folder to show first</param>
+  public void SetArgument(string argument) => _startFolder = argument;
 
   private bool HasTwoPanes => _rightPane.Visible;
 
@@ -100,9 +107,12 @@ public class FileBrowserView : ManagementView
     var files = pane.Files!;
     try
     {
-      var content = await files.ListAsync(pane.Folder ?? await files.GetHomeAsync(cancellationToken), cancellationToken);
+      var startFolder = pane == _leftPane ? _startFolder : null;
+      _startFolder = null; // only once: it may not exist any more
+      var content = await files.ListAsync(pane.Folder ?? startFolder ?? await files.GetHomeAsync(cancellationToken), cancellationToken);
       cancellationToken.ThrowIfCancellationRequested();
       pane.ShowFolder(content);
+      RememberFolder(pane);
       return null;
     }
     catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
@@ -113,6 +123,15 @@ public class FileBrowserView : ManagementView
         pane.ShowFolder(new FolderContent(folder, [], false));
       return $"{files.System.DisplayText}: {ex.Message.ReplaceLineEndings(" ")}";
     }
+  }
+
+  /// <summary>
+  /// The terminal view suggests the folder that was shown last
+  /// </summary>
+  private void RememberFolder(FilePane pane)
+  {
+    if (pane.Source?.System == _factory.GetCurrent().System)
+      _navigator.LastFolder = pane.Folder;
   }
 
   private void SetSource(FilePane pane, FileSystemSource source) => pane.SetFileSystem(source, _factory.Create(source));
@@ -173,7 +192,20 @@ public class FileBrowserView : ManagementView
       var content = await pane.Files!.ListAsync(path, cancellationToken);
       cancellationToken.ThrowIfCancellationRequested();
       pane.ShowFolder(content, nameToSelect);
+      RememberFolder(pane);
     }, _ => Task.FromResult(GetStatus()));
+
+  /// <summary>
+  /// Opens a shell in the shown folder. It uses the connection to the managed system, so the pane must show this one.
+  /// </summary>
+  private Task OpenTerminalAsync()
+  {
+    if (_activePane.Source?.System != _factory.GetCurrent().System)
+      ShowMessage("Terminal", "The terminal is only available for the system in the menu line.\nSwitch to this system with F9 first.");
+    else if (CheckIsRealFolder(_activePane))
+      _navigator.OpenTerminal(new TerminalRequest(_activePane.Folder));
+    return Task.CompletedTask;
+  }
 
   private async Task GoToAsync()
   {

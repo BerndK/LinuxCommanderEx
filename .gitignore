@@ -365,3 +365,8 @@ FodyWeavers.xsd
 
 # Custom ignores
 /src/LinuxCommanderEx.UIV2/
+
+# Source code, not log files or NuGet packages
+!src/LinuxCommanderEx.Core/Features/Logs/
+!src/LinuxCommanderEx.Core/Features/Packages/
+!src/LinuxCommanderEx.Core/Features/Packages/*.cs

@@ -35,6 +35,8 @@ Effort: **S** = small, uses existing parts · **M** = a view like the existing o
 
 ### 2.1 New views
 
+> **Status (2027-01-01):** All views of "Must have" and "Should have" exist, see [views.md](../../readme/views.md). "Nice to have" is open.
+
 **Must have.** These are daily tasks for which users still need another tool:
 
 | View | What the user can do | Commands | Effort |

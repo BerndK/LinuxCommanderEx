@@ -10,7 +10,7 @@ LinuxCommanderEx brings common administration tasks into one clear terminal inte
 
 - **One app for many servers**: press `F9` to jump to another system and keep the same view open. Each host has its own color.
 - **Changes you can check first**: before `/etc/fstab`, `sshd_config` or `smb.conf` is saved, you see every changed line. The new file is tested, and the old one is kept as a backup.
-- **No lock-out**: if you do not confirm new SSH server settings in time, the server restores the old ones by itself, even if the connection is lost.
+- **No lock-out**: if you do not confirm new settings of the SSH server or firewall in time, the server restores the old ones by itself, even if the connection is lost.
 - **Keyboard or mouse**: sort tables with a click, drag the borders of panes, or use the hot keys.
 - **Your colors**: 19 own themes, more than 350 extended ones, and a designer for your own.
 
@@ -49,12 +49,23 @@ Press `F9` and choose the next server.
 
 | View | What you can do |
 |------|-----------------|
+| [Dashboard](doc/readme/views.md#dashboard) | See at once what needs attention, and open the right view |
+| [Server Overview](doc/readme/views.md#server-overview) | Check all stored systems in one table |
 | [System Info](doc/readme/views.md#system-info) | See versions, usage, network and top processes |
+| [Logs](doc/readme/views.md#logs) | Search the journal and follow it live |
+| [Processes](doc/readme/views.md#processes) | Sort, filter, end and prioritize processes, also as a tree |
+| [Updates and Packages](doc/readme/views.md#updates-and-packages) | Install updates, search, install and remove packages |
+| [Scheduled Tasks](doc/readme/views.md#scheduled-tasks) | Manage systemd timers and cron jobs |
+| [Containers](doc/readme/views.md#containers) | Control containers, images and volumes of docker and podman |
+| [Terminal](doc/readme/views.md#terminal) | Open a shell without a new login |
 | [Files](doc/readme/views.md#files) | Browse, view, copy, move and delete files, locally and via SSH |
+| [Disk Usage](doc/readme/views.md#disk-usage) | Find out what fills a disk |
 | [Mounts](doc/readme/views.md#mounts) | Manage active mounts and `/etc/fstab` |
 | [Disks](doc/readme/views.md#disks) | See disks, partitions, logical volumes and filesystems as a tree |
 | [Services](doc/readme/views.md#services) | Control systemd units and read their logs |
 | [Users and Groups](doc/readme/views.md#users-and-groups) | Manage accounts, passwords and groups |
+| [Network](doc/readme/views.md#network) | See interfaces, routes, DNS and open ports, ping and look up names |
+| [Firewall](doc/readme/views.md#firewall) | Manage rules of ufw, firewalld and nftables, with protection against lock-out |
 | [SSH Server](doc/readme/views.md#ssh-server) | Edit settings, manage keys and see who is connected |
 | [Samba](doc/readme/views.md#samba) | Manage shares, users, connections and server settings |
 | [Btrfs](doc/readme/views.md#btrfs) | Manage subvolumes and snapshots |

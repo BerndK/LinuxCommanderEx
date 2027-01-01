@@ -1,11 +1,21 @@
 ﻿using LinuxCommanderEx.Core;
 using LinuxCommanderEx.Core.Configuration;
 using LinuxCommanderEx.Core.Features.BtrfsManagement;
+using LinuxCommanderEx.Core.Features.Containers;
+using LinuxCommanderEx.Core.Features.Dashboard;
 using LinuxCommanderEx.Core.Features.DiskManagement;
+using LinuxCommanderEx.Core.Features.DiskUsage;
 using LinuxCommanderEx.Core.Features.EnvironmentVariables;
 using LinuxCommanderEx.Core.Features.FileBrowser;
+using LinuxCommanderEx.Core.Features.Firewall;
+using LinuxCommanderEx.Core.Features.Logs;
 using LinuxCommanderEx.Core.Features.MountManagement;
+using LinuxCommanderEx.Core.Features.Network;
+using LinuxCommanderEx.Core.Features.Packages;
+using LinuxCommanderEx.Core.Features.Processes;
 using LinuxCommanderEx.Core.Features.SambaManagement;
+using LinuxCommanderEx.Core.Features.ScheduledTasks;
+using LinuxCommanderEx.Core.Features.ServerOverview;
 using LinuxCommanderEx.Core.Features.ServiceManagement;
 using LinuxCommanderEx.Core.Features.SnapperManagement;
 using LinuxCommanderEx.Core.Features.SshManagement;
@@ -82,30 +92,44 @@ namespace LinuxCommanderEx.Tui
           return 1;
         }
 
-        // With using statement for automatic disposal
-        using (IApplication app = Application.Create().Init()) //DriverRegistry.Names.DOTNET ?
+        // The shell of the terminal view needs the console, so the user interface is closed meanwhile and then started again
+        Scenario? scenario = null;
+        TerminalRequest? terminal;
+        do
         {
-          serviceProvider.GetRequiredService<ThemeService>()
-            .Initialize(serviceProvider.GetRequiredService<IOptions<AppSettings>>().Value.Theme);
-          ComboBox.AddBorderToPopups(app);
-          serviceProvider.GetRequiredService<HostKeyConfirmation>().App = app;
-
-          //Window window = new() { Title = "My App" };
-          //app.Run(window);
-          //window.Dispose();
-
-          using (var mainWindow = serviceProvider.GetRequiredService<MainWindow>())
-          {
-            if (NeedsRemoteSelection(useRemote))
-              mainWindow.ShowRemoteSelection();
-            else
-              mainWindow.ShowStartupScenario();
-            app.Run(mainWindow);
-          }
-        }
+          (terminal, scenario) = RunUserInterface(serviceProvider, scenario, NeedsRemoteSelection(useRemote) && scenario is null);
+          if (terminal is not null)
+            TerminalSession.Run(serviceProvider.GetRequiredService<CommandExecutorProvider>(), terminal);
+        } while (terminal is not null);
       }
 
       return 0;
+    }
+
+    /// <param name="serviceProvider">The services</param>
+    /// <param name="scenario">The view to show; null for the startup view</param>
+    /// <param name="needsRemoteSelection">Whether to select a remote system first</param>
+    /// <returns>The shell to open now, or null to end the application, and the last view</returns>
+    private static (TerminalRequest? Terminal, Scenario? Scenario) RunUserInterface(IServiceProvider serviceProvider, Scenario? scenario, bool needsRemoteSelection)
+    {
+      // With using statement for automatic disposal
+      using IApplication app = Application.Create().Init(); //DriverRegistry.Names.DOTNET ?
+      var themes = serviceProvider.GetRequiredService<ThemeService>();
+      // After a terminal, the user may have selected another theme than the one in the settings at the start
+      themes.Initialize(scenario is null ? serviceProvider.GetRequiredService<IOptions<AppSettings>>().Value.Theme : themes.SavedTheme);
+      ComboBox.AddBorderToPopups(app);
+      serviceProvider.GetRequiredService<HostKeyConfirmation>().App = app;
+
+      using var mainWindow = serviceProvider.GetRequiredService<MainWindow>();
+      if (needsRemoteSelection)
+        mainWindow.ShowRemoteSelection();
+      else if (scenario is null)
+        mainWindow.ShowStartupScenario();
+      else
+        mainWindow.Show(scenario, serviceProvider.GetRequiredService<ScenarioNavigator>().LastFolder);
+      app.Run(mainWindow);
+      serviceProvider.GetRequiredService<HostKeyConfirmation>().App = null;
+      return (mainWindow.RequestedTerminal, mainWindow.CurrentScenario);
     }
 
     /// <summary>
@@ -193,9 +217,21 @@ namespace LinuxCommanderEx.Tui
       services.AddTransient<IMountManagementService, MountManagementService>();
       services.AddTransient<ISshManagementService, SshManagementService>();
       services.AddTransient<ISambaManagementService, SambaManagementService>();
+      services.AddTransient<IDashboardService, DashboardService>();
+      services.AddTransient<ILogService, LogService>();
+      services.AddTransient<IProcessService, ProcessService>();
+      services.AddTransient<IPackageService, PackageService>();
+      services.AddTransient<INetworkService, NetworkService>();
+      services.AddTransient<IFirewallService, FirewallService>();
+      services.AddTransient<IScheduledTaskService, ScheduledTaskService>();
+      services.AddTransient<IContainerService, ContainerService>();
+      services.AddTransient<IDiskUsageService, DiskUsageService>();
+      services.AddTransient<IServerOverviewService, ServerOverviewService>();
+      services.AddTransient<BackgroundJobRunner>();
       services.AddSingleton<FileSystemFactory>();
 
       // UI Views
+      services.AddSingleton<ScenarioNavigator>();
       services.AddTransient<MainWindow>();
       services.AddTransient<WelcomeView>();
       services.AddTransient<EnvironmentVariableEditDialog>();
@@ -203,18 +239,29 @@ namespace LinuxCommanderEx.Tui
 
       // Scenarios: views that are available in the menus, in this order
       var scenarios = new ScenarioRegistry();
-      services.AddScenario<SpecialFoldersView>(scenarios, "specialFolders", "_Special Folders", "Shows the special folders of the local system");
+      services.AddScenario<DashboardView>(scenarios, ScenarioIds.Dashboard, "_Dashboard", "Shows the health of the system and what needs attention");
+      services.AddScenario<ServerOverviewView>(scenarios, "serverOverview", "Server Overvie_w", "Shows the health of all stored systems");
       services.AddScenario<SystemInfoView>(scenarios, "systemInfo", "S_ystem Info", "Shows system info");
-      services.AddScenario<FileBrowserView>(scenarios, "files", "_Files", "Browses and copies files of the local and remote systems");
-      services.AddScenario<EnvironmentVariablesView>(scenarios, "environmentVariables", "_Environment Variables", "Shows and edits environment variables");
+      services.AddScenario<LogsView>(scenarios, ScenarioIds.Logs, "_Logs", "Searches and follows the journal");
+      services.AddScenario<ProcessesView>(scenarios, ScenarioIds.Processes, "_Processes", "Shows and controls processes");
+      services.AddScenario<ServiceManagementView>(scenarios, ScenarioIds.Services, "Ser_vices", "Controls systemd services and shows their logs");
+      services.AddScenario<ScheduledTasksView>(scenarios, "scheduledTasks", "Sc_heduled Tasks", "Manages timers and cron jobs");
+      services.AddScenario<PackagesView>(scenarios, ScenarioIds.Updates, "Updates _and Packages", "Installs updates and packages");
+      services.AddScenario<ContainersView>(scenarios, "containers", "_Containers", "Manages containers of docker and podman");
       services.AddScenario<UserManagementView>(scenarios, "users", "_Users and Groups", "Manages users and groups");
-      services.AddScenario<ServiceManagementView>(scenarios, "services", "Ser_vices", "Controls systemd services and shows their logs");
-      services.AddScenario<BtrfsManagementView>(scenarios, "btrfs", "_Btrfs", "Manages Btrfs subvolumes and snapshots");
-      services.AddScenario<SnapperManagementView>(scenarios, "snapper", "S_napper", "Manages Snapper configurations and snapshots");
-      services.AddScenario<DiskManagementView>(scenarios, "disks", "_Disks", "Shows disks, partitions and filesystems");
-      services.AddScenario<MountManagementView>(scenarios, "mounts", "_Mounts", "Manages mounts and /etc/fstab");
-      services.AddScenario<SshManagementView>(scenarios, "ssh", "SS_H Server", "Manages settings, connections and users of the SSH server");
-      services.AddScenario<SambaManagementView>(scenarios, "samba", "S_amba", "Manages shares, users and connections of the Samba server");
+      services.AddScenario<EnvironmentVariablesView>(scenarios, "environmentVariables", "_Environment Variables", "Shows and edits environment variables");
+      services.AddScenario<TerminalView>(scenarios, "terminal", "_Terminal", "Opens a shell on the system");
+      services.AddScenario<SpecialFoldersView>(scenarios, "specialFolders", "_Special Folders", "Shows the special folders of the local system");
+      services.AddScenario<FileBrowserView>(scenarios, ScenarioIds.Files, "_Files", "Browses and copies files of the local and remote systems", ScenarioGroup.Storage);
+      services.AddScenario<DiskUsageView>(scenarios, ScenarioIds.DiskUsage, "Disk _Usage", "Finds what fills a disk", ScenarioGroup.Storage);
+      services.AddScenario<DiskManagementView>(scenarios, "disks", "_Disks", "Shows disks, partitions and filesystems", ScenarioGroup.Storage);
+      services.AddScenario<MountManagementView>(scenarios, "mounts", "_Mounts", "Manages mounts and /etc/fstab", ScenarioGroup.Storage);
+      services.AddScenario<BtrfsManagementView>(scenarios, "btrfs", "_Btrfs", "Manages Btrfs subvolumes and snapshots", ScenarioGroup.Storage);
+      services.AddScenario<SnapperManagementView>(scenarios, "snapper", "S_napper", "Manages Snapper configurations and snapshots", ScenarioGroup.Storage);
+      services.AddScenario<NetworkView>(scenarios, "network", "_Network", "Shows interfaces, routes, DNS and open ports", ScenarioGroup.Network);
+      services.AddScenario<FirewallView>(scenarios, "firewall", "_Firewall", "Manages the rules of ufw, firewalld or nftables", ScenarioGroup.Network);
+      services.AddScenario<SshManagementView>(scenarios, "ssh", "SS_H Server", "Manages settings, connections and users of the SSH server", ScenarioGroup.Network);
+      services.AddScenario<SambaManagementView>(scenarios, "samba", "S_amba", "Manages shares, users and connections of the Samba server", ScenarioGroup.Network);
       services.AddScenario<RemoteSystemListView>(scenarios, "remoteSystems", "_Remote System", "Configure remote systems", ScenarioGroup.Settings);
       services.AddScenario<SettingsView>(scenarios, "settings", "_Settings", "Choose the startup view", ScenarioGroup.Settings);
       services.AddScenario<ThemesView>(scenarios, "themes", "_Themes", "Choose a theme or design your own", ScenarioGroup.Settings);

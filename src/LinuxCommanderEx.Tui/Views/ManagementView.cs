@@ -1,3 +1,4 @@
+using LinuxCommanderEx.Core.Infrastructure;
 using Microsoft.Extensions.Logging;
 using Terminal.Gui.ViewBase;
 using Terminal.Gui.Views;
@@ -17,10 +18,12 @@ public abstract class ManagementView : BaseView
   private readonly CancellationTokenSource _disposeCts = new();
   private View? _statusLineView;
   private View? _focusedContent;
+  private int _actionCount;
 
   protected ManagementView(string title, int buttonRows, ILogger logger)
   {
     _logger = logger;
+    DisposeToken = _disposeCts.Token;
     Title = title;
 
     _statusLabel = new Label {HotKeySpecifier = TuiHelper.NoHotKey, X = 0, Y = 0, Width = Dim.Fill()};
@@ -38,6 +41,11 @@ public abstract class ManagementView : BaseView
   protected View Content { get; }
 
   protected bool IsBusy { get; private set; }
+
+  /// <summary>
+  /// Cancelled when the view is disposed
+  /// </summary>
+  protected CancellationToken DisposeToken { get; private set; }
 
   /// <summary>
   /// Loads and shows all data
@@ -64,6 +72,51 @@ public abstract class ManagementView : BaseView
   }
 
   protected Task ReloadAsync() => RunAsync("Loading...");
+
+  /// <summary>
+  /// Loads data in the background again and again, until the view is disposed. Other actions are not blocked: if one is
+  /// started in the meantime, the data is not shown, as it may be older than the change.
+  /// </summary>
+  /// <param name="interval">Time between the end of loading and the next start</param>
+  /// <param name="isEnabled">Whether to load at the moment</param>
+  /// <param name="load">Loads the data and returns the function that shows it, which returns the text for the status line</param>
+  protected void StartAutoRefresh(TimeSpan interval, Func<bool> isEnabled, Func<CancellationToken, Task<Func<string>>> load) =>
+    Initialized += async (_, _) =>
+    {
+      var cancellationToken = DisposeToken;
+      try
+      {
+        while (true)
+        {
+          await Task.Delay(interval, cancellationToken);
+          // After an error, the user has to decide when to try it again
+          if (IsBusy || !Content.Visible || !isEnabled()) continue;
+
+          var actions = _actionCount;
+          try
+          {
+            var show = await load(cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
+            if (!IsBusy && actions == _actionCount && isEnabled())
+              SetStatus(show());
+          }
+          catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
+          {
+            _logger.LogWarning(ex, "The automatic refresh has failed");
+            if (!IsBusy && actions == _actionCount)
+              SetStatus($"Refresh failed: {ex.Message.Split('\n')[0]}");
+          }
+        }
+      }
+      catch (Exception) when (cancellationToken.IsCancellationRequested)
+      {
+        // The view is gone
+      }
+      catch (Exception ex)
+      {
+        _logger.LogError(ex, "The automatic refresh has stopped");
+      }
+    };
 
   /// <summary>
   /// Adds a row of buttons
@@ -106,7 +159,8 @@ public abstract class ManagementView : BaseView
     if (IsBusy) return;
 
     IsBusy = true;
-    var cancellationToken = _disposeCts.Token;
+    _actionCount++;
+    var cancellationToken = DisposeToken;
     try
     {
       _statusLabel.Text = progress;
@@ -161,7 +215,7 @@ public abstract class ManagementView : BaseView
     if (IsBusy) return;
 
     IsBusy = true;
-    var cancellationToken = _disposeCts.Token;
+    var cancellationToken = DisposeToken;
     var status = _statusLabel.Text;
     try
     {
@@ -200,7 +254,7 @@ public abstract class ManagementView : BaseView
     if (IsBusy) return null;
 
     IsBusy = true;
-    var cancellationToken = _disposeCts.Token;
+    var cancellationToken = DisposeToken;
     var status = _statusLabel.Text;
     try
     {
@@ -226,6 +280,21 @@ public abstract class ManagementView : BaseView
         _statusLabel.Text = status;
       IsBusy = false;
     }
+  }
+
+  /// <summary>
+  /// Starts a script that runs in the background, shows its output, and reloads the data when it has ended or the user does not want to wait
+  /// </summary>
+  /// <param name="progress">Text for the status line while it is being started</param>
+  /// <param name="title">Title of the dialog with the output</param>
+  /// <param name="runner">Reads the output</param>
+  /// <param name="start">Starts the script</param>
+  protected async Task RunJobAsync(string progress, string title, BackgroundJobRunner runner, Func<CancellationToken, Task<BackgroundJob>> start)
+  {
+    if (await TryReadAsync(progress, start) is not { } job) return;
+
+    JobDialog.Run(this.App!, title, runner, job);
+    await ReloadAsync();
   }
 
   protected bool Confirm(string title, string message) =>

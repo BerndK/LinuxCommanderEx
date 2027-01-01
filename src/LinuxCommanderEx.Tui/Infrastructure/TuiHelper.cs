@@ -44,7 +44,7 @@ namespace LinuxCommanderEx.Tui
         // Consider header
         if (tableView.Style.ShowHeaders)
         {
-          var headerText = tableView.Table.ColumnNames[col] ?? string.Empty;
+          var headerText = tableView.Table?.ColumnNames[col] ?? string.Empty;
           colWidth = Math.Max(colWidth, headerText.Length);
         }
 

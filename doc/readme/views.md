@@ -3,12 +3,23 @@
 [← Back to the overview](../../README.md) · [Configuration](configuration.md)
 
 - [Basics](#basics)
+- [Dashboard](#dashboard)
+- [Server Overview](#server-overview)
 - [System Info](#system-info)
+- [Logs](#logs)
+- [Processes](#processes)
+- [Updates and Packages](#updates-and-packages)
+- [Scheduled Tasks](#scheduled-tasks)
+- [Containers](#containers)
+- [Terminal](#terminal)
 - [Files](#files)
+- [Disk Usage](#disk-usage)
 - [Mounts](#mounts)
 - [Disks](#disks)
 - [Services](#services)
 - [Users and Groups](#users-and-groups)
+- [Network](#network)
+- [Firewall](#firewall)
 - [SSH Server](#ssh-server)
 - [Samba](#samba)
 - [Btrfs](#btrfs)
@@ -24,7 +35,7 @@ The pictures show a demo server with invented data and the theme "Catppuccin Moc
 
 ![The Views menu](images/menu.png)
 
-- Open the menu with `F10` or the mouse. Underlined letters are hot keys: press them together with `Alt`.
+- Open the menu with `F10` or the mouse. Files and disks are in the menu `Storage`, the network and its servers in `Network`, and everything else in `Views`. Underlined letters are hot keys: press them together with `Alt`.
 - The menu line shows the managed system and its distribution, e.g. `web1 root@10.0.0.5 Debian GNU/Linux 12 (bookworm)`, or `Local` and the computer name.
 - Click the system in the menu line or press `F9` to switch directly to another configured remote system, or back to the local one if it is Linux. The current view stays open and shows the other system.
 - The local system is always white on black. Each remote host has its own color, also in the list of remote systems. It is calculated from the host name or address, so it is always the same. There are 24 colors, so different hosts can have the same one: always check the name, too.
@@ -37,6 +48,21 @@ The pictures show a demo server with invented data and the theme "Catppuccin Moc
 - The app has the rights of the user who runs it, or of the SSH user on a remote system. Changes to the system need root or passwordless `sudo`.
 - Btrfs, Snapper, the settings of the SSH server and the Samba users need these rights for reading, too.
 
+## Dashboard
+
+The first view after the start, unless you choose [another one](configuration.md).
+
+- Shows the usage of CPU, memory, swap and filesystems as bars, and everything that needs attention: failed units, filesystems that are almost full (from 85 %), available updates, a required reboot and the last errors of the day.
+- Enter opens the view that helps: processes, disk usage, the service, the updates or the logs.
+- The values are refreshed every 10 seconds. Updates are only checked when the view is opened and with `Refresh`, because this takes longer.
+
+## Server Overview
+
+- Shows all stored systems in one table: whether they can be reached, CPU, memory, the fullest disk, updates and the most important problem.
+- The app connects to up to 8 systems at the same time. A system that does not respond does not delay the others.
+- Enter connects to the system and opens its dashboard. `Details` shows all its problems, or why it cannot be reached.
+- A system whose host key is not known yet is shown as failed. Connect to it once to confirm the key.
+
 ## System Info
 
 ![System Info with versions, disks, network and processes](images/system-info-full.png)
@@ -45,11 +71,56 @@ The pictures show a demo server with invented data and the theme "Catppuccin Moc
 - The versions include the distribution, the kernel and important programs, e.g. systemd, OpenSSL, OpenSSH, Samba or Proxmox VE. Programs that are not installed are left out.
 - The parts are loaded at the same time, and each one is shown as soon as it is available. `Refresh` loads them again.
 
+## Logs
+
+- Searches the journal of systemd by time, least priority, unit and text. The newest entry is at the top, and errors are highlighted. Press Enter in a text field to search.
+- The unit may contain wildcards, e.g. `ssh*`. Upper and lower case of the text do not matter.
+- `Follow` shows new entries every 2 seconds.
+- Enter shows the complete message. `Only This Unit` filters by the unit of the selected entry, and `Service` opens it in the view "Services".
+- At most the newest 1000 entries are loaded. Without root or passwordless `sudo`, only the entries of your user may be visible.
+
+## Processes
+
+- Shows the processes that use the most CPU time first, as a list or a tree. The filter searches the command, the user and the process number.
+- The CPU usage is measured between two refreshes. 100 % is one processor core.
+- `End` asks a process to end, `Kill` ends it immediately. `Signal` sends others, e.g. to reload the configuration. `Priority` changes the nice value.
+- A process number that belongs to another process in the meantime is never used.
+
+## Updates and Packages
+
+- Works with apt, dnf, zypper and pacman.
+- **Updates**: Shows available updates, those for security first if the distribution marks them (apt and dnf). `Check Now` loads the package lists. Install all updates, only those for security, or the selected one. Arch Linux only supports updating everything.
+- **Packages**: Type to filter the installed packages. Enter in the search field searches the repositories. Install or remove the selected package.
+- **Restart Needed**: Shows services that still use old versions of files, and restarts them.
+- Before each change, the app shows what the package manager is going to do.
+- Changes run in the background on the managed system. They are completed even if the connection is lost or you close the window with the output.
+- Changed configuration files are kept if a package contains a new version of them.
+
+## Scheduled Tasks
+
+- **Timers**: Shows the timers of systemd with their next and last run. Create a timer, change its schedule, run it now, enable or disable it, or open its logs. The schedule is checked first, and the next runs are shown. A changed schedule is saved as an addition in `/etc/systemd/system`, so that updates do not replace it.
+- **Cron Jobs**: Shows the crontabs of all users, `/etc/crontab` and `/etc/cron.d`. Create, edit and delete jobs; the changed lines are shown before they are saved. `Run Now` shows the output.
+- Without root or passwordless `sudo`, only your own crontab and the readable files are shown.
+
+## Containers
+
+- Manages containers, images and volumes of docker and podman. If there are several engines, choose one in the status line: with podman, root and each user have their own containers.
+- Start, stop, restart and remove containers, and show their logs. CPU and memory are refreshed automatically.
+- `Shell` opens a shell in a running container. It uses the whole window, like the view [Terminal](#terminal).
+- Enter shows the complete configuration. It may contain passwords.
+- Pull and remove images, or remove all images without a name that are not used. Remove volumes with their data.
+
+## Terminal
+
+- Opens a shell on the managed system with the existing connection, so you do not have to log in again. The app continues when you close the shell with `exit`.
+- The shell starts in the given folder. The last folder of the view "Files" is suggested, and `Terminal` in that view opens its current folder directly.
+- The shell uses the whole window of the app.
+
 ## Files
 
 ![Two panes with marked files](images/files.png)
 
-`Views > Files` shows a folder in one pane or, with `One/Two Panes`, two folders next to each other. Each pane can show the local system, which may also be Windows, or any configured remote system: select it with `System`. Files are copied directly between the systems of both panes, also from one remote system to another.
+`Storage > Files` shows a folder in one pane or, with `One/Two Panes`, two folders next to each other. Each pane can show the local system, which may also be Windows, or any configured remote system: select it with `System`. Files are copied directly between the systems of both panes, also from one remote system to another.
 
 | Key | Action |
 |-----|--------|
@@ -75,6 +146,13 @@ The pictures show a demo server with invented data and the theme "Catppuccin Moc
 ![Copying the marked entries to the folder of the other pane](images/files-copy.png)
 
 ![Viewing a text file](images/files-view.png)
+
+## Disk Usage
+
+- Shows folder by folder what fills a disk, the largest entries first. Choose a filesystem, open a folder with Enter and go back with Backspace.
+- Other filesystems that are mounted in a folder are not included. Measuring a large disk may take some minutes; folders that were already measured are shown at once until you use `Refresh`.
+- `Delete` deletes a file, or a folder with its content, after a confirmation. Folders that the system needs, like `/etc` or `/usr/lib`, cannot be deleted here.
+- `Show in Files` opens the folder in the view "Files".
 
 ## Mounts
 
@@ -110,6 +188,7 @@ Changes of `/etc/fstab`, `sshd_config` and `smb.conf` are always shown line by l
 - Shows systemd units of all types, also those that are not loaded.
 - Start, stop, restart, enable and disable units, or show their status, logs and unit file. Enter shows the status.
 - The filter searches all columns, e.g. `failed` or `ssh running`.
+- `Search Logs` opens the view "Logs" for the selected unit.
 - Without root or passwordless `sudo`, logs may be incomplete.
 
 ## Users and Groups
@@ -120,6 +199,22 @@ Changes of `/etc/fstab`, `sshd_config` and `smb.conf` are always shown line by l
 - Add, edit (full name, shell, groups) and delete users, change and lock passwords, add and delete groups. Enter edits the selected user.
 - Locking a user locks the password only. SSH keys still work.
 - Without root or passwordless `sudo`, the password state is shown as `?`.
+
+## Network
+
+- **Interfaces** with their IPv4 and IPv6 addresses, and the data they have received and sent. Enter shows all addresses.
+- **Routes** and **DNS** with name servers and search domains.
+- **Open Ports** with their process, and whether other computers can reach them. A firewall may still block them. Enter opens the process. Without root or passwordless `sudo`, only your own processes are known.
+- `Ping` and `Lookup` test a connection or a name from the managed system. The view does not change any settings.
+
+## Firewall
+
+- Shows the rules of ufw, firewalld or nftables, whichever is active, and adds and deletes rules for incoming connections. ufw can also be turned on and off.
+- **Protection against lock-out**: After each change, the app tests a new SSH connection and asks whether to keep the change. Without an answer, the system restores the old rules itself after about 90 seconds, even if the connection is lost. This does not work if the system is restarted within this time.
+- Rules of firewalld are stored permanently only after you have confirmed them.
+- Changes of nftables are lost at the next boot. Add them to `/etc/nftables.conf` to keep them. ufw and firewalld do not have this limit.
+- Some rules, e.g. those created by docker, cannot be restored, so they cannot be deleted here.
+- Needs root or passwordless `sudo`, also for reading.
 
 ## SSH Server
 

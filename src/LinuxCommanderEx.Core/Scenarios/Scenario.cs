@@ -8,6 +8,12 @@ public enum ScenarioGroup
   /// <summary>Works with the managed system. Can be shown at startup.</summary>
   Main,
 
+  /// <summary>Like <see cref="Main"/>, for files and disks. There are too many views for one menu.</summary>
+  Storage,
+
+  /// <summary>Like <see cref="Main"/>, for the network and its services</summary>
+  Network,
+
   /// <summary>Configures the application. Cannot be chosen as startup scenario.</summary>
   Settings,
 }

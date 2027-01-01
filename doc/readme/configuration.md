@@ -33,7 +33,7 @@ Choose the first view with `--scenario` (short: `-s`), before or after `remote`:
 ./LinuxCommanderEx.Tui remote --config server1 --scenario systemInfo
 ```
 
-Available scenarios (not case-sensitive): `specialFolders`, `systemInfo` (default), `files`, `environmentVariables`, `users`, `services`, `btrfs`, `snapper`, `disks`, `mounts`, `ssh`, `samba`. The option overrides the setting `StartupScenario`. If a remote system has to be selected first, the scenario is shown after the selection.
+Available scenarios (not case-sensitive): `dashboard` (default), `serverOverview`, `systemInfo`, `logs`, `processes`, `services`, `scheduledTasks`, `updates`, `containers`, `users`, `environmentVariables`, `terminal`, `specialFolders`, `files`, `diskUsage`, `disks`, `mounts`, `btrfs`, `snapper`, `network`, `firewall`, `ssh`, `samba`. The option overrides the setting `StartupScenario`. If a remote system has to be selected first, the scenario is shown after the selection.
 
 ## Files
 
@@ -56,7 +56,7 @@ Both files have the same format. `settings.json` only needs the values that diff
 {
   "AppSettings": {
     "Theme": "Dark",
-    "StartupScenario": "systemInfo",
+    "StartupScenario": "dashboard",
     "Logging": {
       "Directory": "",
       "MaxFiles": 5,

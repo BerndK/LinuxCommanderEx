@@ -69,6 +69,21 @@ public class ListTable<T> : TableView where T : class
     return this;
   }
 
+  /// <summary>
+  /// Shows important items in another color
+  /// </summary>
+  public ListTable<T> WithHighlight(Func<T, bool> isImportant)
+  {
+    Style.RowColorGetter = args =>
+    {
+      if (args.RowIndex < 0 || args.RowIndex >= Items.Count || !isImportant(Items[args.RowIndex])) return null;
+
+      var scheme = GetScheme();
+      return new Scheme(scheme) { Normal = scheme.HotNormal };
+    };
+    return this;
+  }
+
   /// <param name="items">The new items</param>
   /// <param name="keyToSelect">The item to select; null keeps the selected item</param>
   public void SetItems(IReadOnlyList<T> items, string? keyToSelect = null)

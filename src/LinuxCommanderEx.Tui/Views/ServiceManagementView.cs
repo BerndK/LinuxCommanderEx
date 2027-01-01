@@ -1,4 +1,5 @@
 using LinuxCommanderEx.Core.Features.ServiceManagement;
+using LinuxCommanderEx.Tui.Infrastructure;
 using Microsoft.Extensions.Logging;
 using Terminal.Gui.ViewBase;
 using Terminal.Gui.Views;
@@ -8,7 +9,7 @@ namespace LinuxCommanderEx.Tui.Views;
 /// <summary>
 /// View for controlling systemd units and showing their status, logs and unit files
 /// </summary>
-public class ServiceManagementView : ManagementView
+public class ServiceManagementView : ManagementView, INavigationTarget
 {
   private const string AllTypes = "All";
   private const int LogLines = 500;
@@ -17,15 +18,21 @@ public class ServiceManagementView : ManagementView
   private readonly ComboBox _typeList;
   private readonly TextField _filterField;
   private readonly ListTable<SystemdUnit> _table;
+  private readonly ScenarioNavigator _navigator;
   private List<SystemdUnit> _units = new();
 
-  public ServiceManagementView(IServiceManagementService service, ILogger<ServiceManagementView> logger)
+  public ServiceManagementView(IServiceManagementService service, ScenarioNavigator navigator, ILogger<ServiceManagementView> logger)
     : base("Services", 2, logger)
   {
     _service = service;
+    _navigator = navigator;
 
     _typeList = new ComboBox([.. Enum.GetNames<UnitType>(), AllTypes], nameof(UnitType.Service)) {X = 7, Y = 0, Width = 14};
-    _typeList.ValueChanged += (_, _) => _ = ReloadAsync();
+    _typeList.ValueChanged += (_, _) =>
+    {
+      if (IsInitialized)
+        _ = ReloadAsync();
+    };
 
     _filterField = new TextField {X = 32, Y = 0, Width = Dim.Fill(1)};
     _filterField.TextChanged += (_, _) => ApplyFilter();
@@ -56,8 +63,23 @@ public class ServiceManagementView : ManagementView
     AddButtons(1, "",
       ("Stat_us", ShowStatusAsync),
       ("_Logs", ShowLogsAsync),
-      ("Unit F_ile", ShowUnitFileAsync));
+      ("Unit F_ile", ShowUnitFileAsync),
+      ("Search Lo_gs", SearchLogsAsync));
     AddRefreshButton();
+  }
+
+  /// <param name="argument">Text for the filter, e.g. the name of a unit of any type</param>
+  public void SetArgument(string argument)
+  {
+    _typeList.Text = AllTypes;
+    _filterField.Text = argument;
+  }
+
+  private Task SearchLogsAsync()
+  {
+    if (_table.SelectedItem is { } unit)
+      _navigator.Open(ScenarioIds.Logs, unit.Name);
+    return Task.CompletedTask;
   }
 
   protected override async Task<string> LoadAsync(CancellationToken cancellationToken)

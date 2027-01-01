@@ -16,9 +16,14 @@ public class ScenarioRegistry
   /// <summary>
   /// The scenarios that can be shown at startup
   /// </summary>
-  public IEnumerable<Scenario> StartupCandidates => InGroup(ScenarioGroup.Main);
+  public IEnumerable<Scenario> StartupCandidates => _scenarios.Where(s => s.Group != ScenarioGroup.Settings);
 
   public IEnumerable<Scenario> InGroup(ScenarioGroup group) => _scenarios.Where(s => s.Group == group);
+
+  /// <summary>
+  /// Returns the scenario, or null if it does not exist
+  /// </summary>
+  public Scenario? Find(string id) => _scenarios.FirstOrDefault(s => HasId(s, id));
 
   /// <exception cref="ArgumentException">There is already a scenario with this id</exception>
   public void Add(Scenario scenario)

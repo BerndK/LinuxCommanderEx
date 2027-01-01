@@ -4,6 +4,7 @@ using System.Text;
 using LinuxCommanderEx.Core.Configuration;
 using LinuxCommanderEx.Core.Infrastructure;
 using LinuxCommanderEx.Core.Scenarios;
+using LinuxCommanderEx.Tui.Infrastructure;
 using LinuxCommanderEx.Tui.Views;
 using Microsoft.Extensions.DependencyInjection;
 using Terminal.Gui;
@@ -18,14 +19,20 @@ namespace LinuxCommanderEx.Tui
     private readonly IServiceProvider serviceProvider;
     private readonly ScenarioRegistry _scenarios;
     private readonly StartupScenario _startupScenario;
+    private readonly ScenarioNavigator _navigator;
 
     public MainWindow(IServiceProvider serviceProvider,
       ScenarioRegistry scenarios,
-      StartupScenario startupScenario)
+      StartupScenario startupScenario,
+      ScenarioNavigator navigator)
     {
       this.serviceProvider = serviceProvider;
       _scenarios = scenarios;
       _startupScenario = startupScenario;
+      _navigator = navigator;
+      _navigator.OpenRequested += OnOpenRequested;
+      _navigator.TerminalRequested += OnTerminalRequested;
+      _navigator.SystemRequested += OnSystemRequested;
       Title = "MainWindow";
       // Initialize the main window
       mainMenu = BuildMainMenu();
@@ -74,6 +81,8 @@ namespace LinuxCommanderEx.Tui
           .. CreateMenuItems(ScenarioGroup.Main),
           new MenuItem ("_Quit", "", () => this.App?.RequestStop ()),
         ]),
+        new MenuBarItem ("St_orage", CreateMenuItems(ScenarioGroup.Storage).ToArray()),
+        new MenuBarItem ("Net_work", CreateMenuItems(ScenarioGroup.Network).ToArray()),
         new MenuBarItem ("_Settings", CreateMenuItems(ScenarioGroup.Settings).ToArray()),
       });
     }
@@ -137,10 +146,79 @@ namespace LinuxCommanderEx.Tui
       SwitchView(serviceProvider.GetRequiredService<RemoteSystemListView>());
     }
 
-    private void Show(Scenario scenario)
+    private void Show(Scenario scenario) => Show(scenario, null);
+
+    /// <param name="scenario">The view to show</param>
+    /// <param name="argument">What the view should show, or null</param>
+    public void Show(Scenario scenario, string? argument)
     {
       currentScenario = scenario;
-      SwitchView((Runnable)serviceProvider.GetRequiredService(scenario.ViewType));
+      var view = (Runnable)serviceProvider.GetRequiredService(scenario.ViewType);
+      if (argument is not null && view is INavigationTarget target)
+        target.SetArgument(argument);
+      SwitchView(view);
+    }
+
+    /// <summary>
+    /// The shell to open after the window was closed, or null to end the application
+    /// </summary>
+    public TerminalRequest? RequestedTerminal { get; private set; }
+
+    /// <summary>
+    /// The shown scenario, or null if a system has to be selected first
+    /// </summary>
+    public Scenario? CurrentScenario => currentScenario;
+
+    // Switching disposes the sender, so the following methods wait until it has finished processing the key or mouse event
+
+    private void OnOpenRequested(string scenarioId, string? argument) => InvokeLater(() =>
+    {
+      if (_scenarios.Find(scenarioId) is { } scenario)
+        Show(scenario, argument);
+    });
+
+    private void OnTerminalRequested(TerminalRequest request) => InvokeLater(() =>
+    {
+      RequestedTerminal = request;
+      this.App!.RequestStop(this);
+    });
+
+    private void OnSystemRequested(RemoteSystemConfig? config, string scenarioId) => InvokeLater(() =>
+    {
+      if (UseSystem(config) && _scenarios.Find(scenarioId) is { } scenario)
+        Show(scenario);
+    });
+
+    private void InvokeLater(Action action) => this.App!.AddTimeout(TimeSpan.Zero, () =>
+    {
+      action();
+      return false; // do not repeat
+    });
+
+    /// <returns>Whether the system is used now</returns>
+    private bool UseSystem(RemoteSystemConfig? config)
+    {
+      var provider = serviceProvider.GetRequiredService<CommandExecutorProvider>();
+      if (config is null)
+        provider.UseLocal();
+      else if (!ConnectDialog.Run(this.App!, provider, config))
+        return false; // the current view still shows the current system
+
+      _navigator.LastFolder = null;
+      return true;
+    }
+
+    /// <inheritdoc />
+    protected override void Dispose(bool disposing)
+    {
+      if (disposing)
+      {
+        _navigator.OpenRequested -= OnOpenRequested;
+        _navigator.TerminalRequested -= OnTerminalRequested;
+        _navigator.SystemRequested -= OnSystemRequested;
+      }
+
+      base.Dispose(disposing);
     }
 
     /// <inheritdoc />
@@ -184,17 +262,11 @@ namespace LinuxCommanderEx.Tui
     {
       var config = selectableSystems[index].Config;
       // Wait until the popup has finished processing the key or mouse event
-      this.App!.AddTimeout(TimeSpan.Zero, () =>
+      InvokeLater(() =>
       {
-        var provider = serviceProvider.GetRequiredService<CommandExecutorProvider>();
-        if (config is null)
-          provider.UseLocal();
-        else if (!ConnectDialog.Run(this.App!, provider, config))
-          return false; // the current view still shows the current system
-
         // Show the same view of the other system
-        Show(currentScenario is { Group: ScenarioGroup.Main } ? currentScenario : _startupScenario.Current);
-        return false; // do not repeat
+        if (UseSystem(config))
+          Show(currentScenario is { Group: not ScenarioGroup.Settings } ? currentScenario : _startupScenario.Current);
       });
     }
 
@@ -221,6 +293,7 @@ namespace LinuxCommanderEx.Tui
       // Switching disposes the sender, so wait until it has finished processing the key or mouse event
       this.App!.AddTimeout(TimeSpan.Zero, () =>
       {
+        _navigator.LastFolder = null;
         if (currentView == sender)
           ShowStartupScenario();
         return false; // do not repeat

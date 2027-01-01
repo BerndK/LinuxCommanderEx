@@ -48,9 +48,12 @@ public class RemoteSystemEditDialog : InitializableDialog<RemoteSystemConfig>
     Add(_nameField);
     _nameField.HasFocusChanged += (sender, args) =>
     {
-      //copy name to host (if empty)
-      if (!args.NewValue && string.IsNullOrEmpty(_hostField.Text))
-        _hostField.Text = _nameField.Text;
+      if (_hostField != null) //avoid warning when the field is not yet initialized
+      {
+        //copy name to host (if empty)
+        if (!args.NewValue && string.IsNullOrEmpty(_hostField.Text))
+          _hostField.Text = _nameField.Text;
+      }
     };
 
     currentY = Pos.Bottom(_nameField) + verticalSpacing;
