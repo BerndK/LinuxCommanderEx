@@ -118,6 +118,7 @@ namespace LinuxCommanderEx.Tui
       // After a terminal, the user may have selected another theme than the one in the settings at the start
       themes.Initialize(scenario is null ? serviceProvider.GetRequiredService<IOptions<AppSettings>>().Value.Theme : themes.SavedTheme);
       ComboBox.AddBorderToPopups(app);
+      KeypadKeys.Translate(app);
       serviceProvider.GetRequiredService<HostKeyConfirmation>().App = app;
 
       using var mainWindow = serviceProvider.GetRequiredService<MainWindow>();

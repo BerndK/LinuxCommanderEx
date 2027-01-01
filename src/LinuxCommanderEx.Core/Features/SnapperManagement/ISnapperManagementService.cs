@@ -22,6 +22,17 @@ public interface ISnapperManagementService
   Task DeleteConfigAsync(string name, CancellationToken cancellationToken = default);
 
   /// <summary>
+  /// Returns the settings of a configuration, e.g. how many snapshots are kept
+  /// </summary>
+  Task<List<SnapperSetting>> GetSettingsAsync(string config, CancellationToken cancellationToken = default);
+
+  /// <summary>
+  /// Changes a setting of a configuration
+  /// </summary>
+  /// <exception cref="ArgumentException">The value is not valid</exception>
+  Task SetSettingAsync(string config, string name, string value, CancellationToken cancellationToken = default);
+
+  /// <summary>
   /// Lists all snapshots for a configuration
   /// </summary>
   Task<List<SnapperSnapshot>> GetSnapshotsAsync(string config, CancellationToken cancellationToken = default);

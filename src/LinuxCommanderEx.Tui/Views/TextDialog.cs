@@ -1,3 +1,4 @@
+using Terminal.Gui.Input;
 using Terminal.Gui.ViewBase;
 using Terminal.Gui.Views;
 
@@ -33,6 +34,14 @@ public class TextDialog : Dialog
     Height = Dim.Percent(95);
 
     _textView = new ReadOnlyTextView {Width = Dim.Fill(), Height = Dim.Fill()};
+    // The editor would take Enter for a new line, although it is read-only
+    _textView.KeyDown += (_, key) =>
+    {
+      if (key != Key.Enter) return;
+
+      key.Handled = true;
+      this.App?.RequestStop(this);
+    };
     Add(_textView);
 
     if (fullText?.IsCutOff(text) == true)

@@ -6,6 +6,33 @@ namespace LinuxCommanderEx.Core.Features.SnapperManagement;
 public record SnapperConfig(string Name, string Subvolume);
 
 /// <summary>
+/// Kind of values a setting can have
+/// </summary>
+public enum SnapperSettingType
+{
+  /// <summary>Any text</summary>
+  Text,
+  YesNo,
+  Seconds,
+
+  /// <summary>A number of snapshots, or a range like 2-10</summary>
+  Limit,
+
+  /// <summary>Set by snapper when the configuration is created</summary>
+  Fixed
+}
+
+/// <summary>
+/// Describes a setting of a configuration
+/// </summary>
+public record SnapperSettingInfo(string Name, string Description, SnapperSettingType Type);
+
+/// <summary>
+/// A setting of a configuration and its value
+/// </summary>
+public record SnapperSetting(SnapperSettingInfo Info, string Value);
+
+/// <summary>
 /// Snapper snapshot information
 /// </summary>
 public record SnapperSnapshot

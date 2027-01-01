@@ -69,7 +69,7 @@ Press `F9` and choose the next server.
 | [SSH Server](doc/readme/views.md#ssh-server) | Edit settings, manage keys and see who is connected |
 | [Samba](doc/readme/views.md#samba) | Manage shares, users, connections and server settings |
 | [Btrfs](doc/readme/views.md#btrfs) | Manage subvolumes and snapshots |
-| [Snapper](doc/readme/views.md#snapper) | Create, compare and delete snapshots |
+| [Snapper](doc/readme/views.md#snapper) | Create, compare and delete snapshots, edit the settings of the configurations |
 | [Environment Variables](doc/readme/views.md#environment-variables) | Edit system-wide and user variables |
 | [Special Folders](doc/readme/views.md#special-folders) | See the special folders of your own computer |
 

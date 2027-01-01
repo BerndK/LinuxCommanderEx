@@ -252,8 +252,9 @@ Changes of `/etc/fstab`, `sshd_config` and `smb.conf` are always shown line by l
 
 ![Snapper configurations and snapshots](images/snapper.png)
 
-- Shows the configurations and their snapshots.
-- Create, compare and delete snapshots, add and delete configurations. Enter compares the selected snapshot.
+- Shows the configurations, their settings and their snapshots.
+- Create, compare and delete snapshots, add and delete configurations. Enter compares the selected snapshot; the other one can be selected by date or entered by number.
+- Enter on a setting changes it, e.g. how many hourly or daily snapshots are kept (`TIMELINE_LIMIT_...`) and their minimum age. When snapshots are created and deleted is set by the timers `snapper-timeline.timer` and `snapper-cleanup.timer`, see [Scheduled Tasks](#scheduled-tasks).
 - Snapper must support CSV output (`--csvout`).
 
 ## Environment Variables

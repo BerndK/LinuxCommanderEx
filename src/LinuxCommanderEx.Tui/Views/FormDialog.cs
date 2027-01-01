@@ -35,7 +35,7 @@ public class FormDialog : Dialog
     Initialized += (_, _) =>
     {
       _firstField?.SetFocus();
-      // Otherwise the text is selected, and typing would replace a prepared path
+      // Otherwise the text is selected, and typing would replace a prepared path.
       if (_firstField is TextField textField)
         textField.InvokeCommand(Command.RightEnd);
     };
@@ -49,8 +49,8 @@ public class FormDialog : Dialog
   public TextField AddTextField(string label, string value = "", bool isSecret = false) =>
     AddField(label, new TextField {Width = Dim.Fill(2), Text = value, Secret = isSecret});
 
-  public ComboBox AddComboBox(string label, IEnumerable<string> items, string selected, bool isEditable = false) =>
-    AddField(label, new ComboBox(items, selected, isEditable) {Width = 30});
+  public ComboBox AddComboBox(string label, IEnumerable<string> items, string selected, bool isEditable = false, Dim? width = null) =>
+    AddField(label, new ComboBox(items, selected, isEditable) {Width = width ?? 30});
 
   public CheckBox AddCheckBox(string text, bool isChecked = false)
   {

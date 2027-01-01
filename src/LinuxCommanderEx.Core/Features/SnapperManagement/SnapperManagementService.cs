@@ -51,6 +51,29 @@ public class SnapperManagementService : ISnapperManagementService
       $"Failed to delete the configuration {name}", RootRequired, cancellationToken);
   }
 
+  public async Task<List<SnapperSetting>> GetSettingsAsync(string config, CancellationToken cancellationToken = default)
+  {
+    _logger.LogInformation("Retrieving settings of config: {Config}", config);
+
+    var output = await _executor.ExecuteOrThrowAsync($"$s snapper --csvout -c {Quote(config)} get-config",
+      $"Failed to read the settings of {config}", RootRequired, cancellationToken);
+    return SnapperSettings.Sort(CsvParser.Parse(output)
+      .Select(row => new SnapperSetting(SnapperSettings.GetInfo(row["key"]), Get(row, "value"))));
+  }
+
+  public async Task SetSettingAsync(string config, string name, string value, CancellationToken cancellationToken = default)
+  {
+    // The name is the start of the operand, so it must not look like an option
+    if (name.Length == 0 || !name.All(c => char.IsAsciiLetterUpper(c) || char.IsAsciiDigit(c) || c == '_'))
+      throw new ArgumentException($"The name '{name}' is not valid.");
+    if (SnapperSettings.Validate(SnapperSettings.GetInfo(name), value) is { } error)
+      throw new ArgumentException(error);
+
+    _logger.LogInformation("Changing {Name} of Snapper config: {Config}", name, config);
+    await _executor.ExecuteOrThrowAsync($"$s snapper -c {Quote(config)} set-config {Quote($"{name}={value}")}",
+      $"Failed to change {name} of {config}", RootRequired, cancellationToken);
+  }
+
   public async Task<List<SnapperSnapshot>> GetSnapshotsAsync(string config, CancellationToken cancellationToken = default)
   {
     _logger.LogInformation("Retrieving snapshots for config: {Config}", config);
