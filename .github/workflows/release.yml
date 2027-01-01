@@ -1,0 +1,114 @@
+# Tests, builds and releases the app for Windows (x64) and Linux (x64 and ARM64).
+# Start it with "Run workflow" on the Actions page. The version comes from Directory.Build.props:
+# increase it there before each release, because an existing version is never replaced.
+name: Release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  version:
+    name: Check version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Read the version and check that it is new
+        id: version
+        run: |
+          version="$(dotnet msbuild src/LinuxCommanderEx.Tui -getProperty:Version)"
+          tags="$(git ls-remote --tags origin "refs/tags/v$version")"
+          if [ -n "$tags" ]; then
+            echo "::error file=Directory.Build.props::v$version already exists. Increase <Version> in Directory.Build.props."
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Version: $version" >> "$GITHUB_STEP_SUMMARY"
+
+  build:
+    name: Build ${{ matrix.rid }}
+    needs: version
+    strategy:
+      matrix:
+        # Native AOT cannot be cross-compiled, so each system and processor type needs its own runner
+        include:
+          - rid: win-x64
+            os: windows-latest
+          # Oldest available Ubuntu: the app does not start on systems with an older glibc than the one of the runner
+          - rid: linux-x64
+            os: ubuntu-22.04
+          - rid: linux-arm64
+            os: ubuntu-22.04-arm
+    runs-on: ${{ matrix.os }}
+    env:
+      PACKAGE: LinuxCommanderEx-${{ needs.version.outputs.version }}-${{ matrix.rid }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Test
+        run: dotnet test tests/LinuxCommanderEx.Tests -c Release
+
+      - name: Publish
+        run: |
+          dotnet publish src/LinuxCommanderEx.Tui -c Release -r ${{ matrix.rid }} -p:CopyOutputSymbolsToPublishDirectory=false -o publish
+          # The property does not cover the symbols of referenced projects
+          rm -f publish/*.pdb
+
+      - name: Check that the app starts
+        run: ./publish/LinuxCommanderEx.Tui --help
+
+      - name: Pack (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: Compress-Archive -Path publish/* -DestinationPath "$env:PACKAGE.zip"
+
+      # tar keeps the execute permission, zip does not
+      - name: Pack (Linux)
+        if: runner.os == 'Linux'
+        run: tar -czf "$PACKAGE.tar.gz" -C publish .
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ env.PACKAGE }}
+          path: ${{ env.PACKAGE }}.*
+          if-no-files-found: error
+
+  release:
+    name: Create release
+    # Runs only if all builds were successful, so there is never an incomplete release
+    needs: [version, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: packages
+          merge-multiple: true
+      - name: Create the tag and the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: v${{ needs.version.outputs.version }}
+        run: gh release create "$TAG" packages/* --target "$GITHUB_SHA" --title "LinuxCommanderEx $TAG" --generate-notes

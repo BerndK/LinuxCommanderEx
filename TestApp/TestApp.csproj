@@ -1,0 +1,13 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Terminal.Gui" />
+    <!-- Terminal.Gui refers to 11.0.0, which has known vulnerabilities -->
+    <PackageReference Include="System.Text.Json" />
+  </ItemGroup>
+
+</Project>
