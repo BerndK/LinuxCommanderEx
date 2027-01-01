@@ -16,6 +16,18 @@ LinuxCommanderEx brings common administration tasks into one clear terminal inte
 
 ## A Quick Tour
 
+### Dashboard
+
+See at once what needs attention, and press Enter to open the view that helps.
+
+![Dashboard](doc/readme/images/dashboard.png)
+
+### Server Overview
+
+All your servers in one table, with the most important problem of each one.
+
+![Server Overview](doc/readme/images/server-overview.png)
+
 ### System Info
 
 Versions, CPU, memory, disks, network and the busiest processes at a glance.

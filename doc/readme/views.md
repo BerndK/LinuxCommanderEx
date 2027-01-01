@@ -52,11 +52,15 @@ The pictures show a demo server with invented data and the theme "Catppuccin Moc
 
 The first view after the start, unless you choose [another one](configuration.md).
 
+![Dashboard with the usage of the system and a list of problems](images/dashboard.png)
+
 - Shows the usage of CPU, memory, swap and filesystems as bars, and everything that needs attention: failed units, filesystems that are almost full (from 85 %), available updates, a required reboot and the last errors of the day.
 - Enter opens the view that helps: processes, disk usage, the service, the updates or the logs.
 - The values are refreshed every 10 seconds. Updates are only checked when the view is opened and with `Refresh`, because this takes longer.
 
 ## Server Overview
+
+![All stored systems with their state, usage and most important problem](images/server-overview.png)
 
 - Shows all stored systems in one table: whether they can be reached, CPU, memory, the fullest disk, updates and the most important problem.
 - The app connects to up to 8 systems at the same time. A system that does not respond does not delay the others.
@@ -73,6 +77,8 @@ The first view after the start, unless you choose [another one](configuration.md
 
 ## Logs
 
+![Entries of the journal, with highlighted errors](images/logs.png)
+
 - Searches the journal of systemd by time, least priority, unit and text. The newest entry is at the top, and errors are highlighted. Press Enter in a text field to search.
 - The unit may contain wildcards, e.g. `ssh*`. Upper and lower case of the text do not matter.
 - `Follow` shows new entries every 2 seconds.
@@ -81,12 +87,16 @@ The first view after the start, unless you choose [another one](configuration.md
 
 ## Processes
 
+![Processes sorted by their CPU usage](images/processes.png)
+
 - Shows the processes that use the most CPU time first, as a list or a tree. The filter searches the command, the user and the process number.
 - The CPU usage is measured between two refreshes. 100 % is one processor core.
 - `End` asks a process to end, `Kill` ends it immediately. `Signal` sends others, e.g. to reload the configuration. `Priority` changes the nice value.
 - A process number that belongs to another process in the meantime is never used.
 
 ## Updates and Packages
+
+![Available updates, those for security first](images/updates.png)
 
 - Works with apt, dnf, zypper and pacman.
 - **Updates**: Shows available updates, those for security first if the distribution marks them (apt and dnf). `Check Now` loads the package lists. Install all updates, only those for security, or the selected one. Arch Linux only supports updating everything.
@@ -98,11 +108,15 @@ The first view after the start, unless you choose [another one](configuration.md
 
 ## Scheduled Tasks
 
+![Timers of systemd with their next and last run](images/scheduled-tasks.png)
+
 - **Timers**: Shows the timers of systemd with their next and last run. Create a timer, change its schedule, run it now, enable or disable it, or open its logs. The schedule is checked first, and the next runs are shown. A changed schedule is saved as an addition in `/etc/systemd/system`, so that updates do not replace it.
 - **Cron Jobs**: Shows the crontabs of all users, `/etc/crontab` and `/etc/cron.d`. Create, edit and delete jobs; the changed lines are shown before they are saved. `Run Now` shows the output.
 - Without root or passwordless `sudo`, only your own crontab and the readable files are shown.
 
 ## Containers
+
+![Containers with their status, usage and ports](images/containers.png)
 
 - Manages containers, images and volumes of docker and podman. If there are several engines, choose one in the status line: with podman, root and each user have their own containers.
 - Start, stop, restart and remove containers, and show their logs. CPU and memory are refreshed automatically.
@@ -148,6 +162,8 @@ The first view after the start, unless you choose [another one](configuration.md
 ![Viewing a text file](images/files-view.png)
 
 ## Disk Usage
+
+![The largest folders and files of a disk](images/disk-usage.png)
 
 - Shows folder by folder what fills a disk, the largest entries first. Choose a filesystem, open a folder with Enter and go back with Backspace.
 - Other filesystems that are mounted in a folder are not included. Measuring a large disk may take some minutes; folders that were already measured are shown at once until you use `Refresh`.
@@ -202,12 +218,18 @@ Changes of `/etc/fstab`, `sshd_config` and `smb.conf` are always shown line by l
 
 ## Network
 
+![Network interfaces with their addresses](images/network.png)
+
 - **Interfaces** with their IPv4 and IPv6 addresses, and the data they have received and sent. Enter shows all addresses.
 - **Routes** and **DNS** with name servers and search domains.
 - **Open Ports** with their process, and whether other computers can reach them. A firewall may still block them. Enter opens the process. Without root or passwordless `sudo`, only your own processes are known.
 - `Ping` and `Lookup` test a connection or a name from the managed system. The view does not change any settings.
 
+![Open ports with their processes](images/network-ports.png)
+
 ## Firewall
+
+![Rules of ufw](images/firewall.png)
 
 - Shows the rules of ufw, firewalld or nftables, whichever is active, and adds and deletes rules for incoming connections. ufw can also be turned on and off.
 - **Protection against lock-out**: After each change, the app tests a new SSH connection and asks whether to keep the change. Without an answer, the system restores the old rules itself after about 90 seconds, even if the connection is lost. This does not work if the system is restarted within this time.
@@ -215,6 +237,8 @@ Changes of `/etc/fstab`, `sshd_config` and `smb.conf` are always shown line by l
 - Changes of nftables are lost at the next boot. Add them to `/etc/nftables.conf` to keep them. ufw and firewalld do not have this limit.
 - Some rules, e.g. those created by docker, cannot be restored, so they cannot be deleted here.
 - Needs root or passwordless `sudo`, also for reading.
+
+![Confirming a new firewall rule before the old rules are restored](images/firewall-confirm.png)
 
 ## SSH Server
 

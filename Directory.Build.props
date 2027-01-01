@@ -4,9 +4,10 @@
     see https://learn.microsoft.com/en-us/dotnet/core/project-sdk/msbuild-props#generateassemblyinfo
     Version History:
     0.8.5 Initial version
+    0.8.6 Added 11 more views 
   -->
   <PropertyGroup>
-    <Version>0.8.5</Version>
+    <Version>0.8.6</Version>
     <Company>BK</Company>
     <Authors>Bernd Klaiber</Authors>
     <Copyright>© 2026, Bernd Klaiber</Copyright>
