@@ -1,0 +1,55 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <PublishAot>true</PublishAot>
+    <OptimizationPreference>Size</OptimizationPreference>
+  </PropertyGroup>
+
+  <!--<PropertyGroup Condition="'$(Configuration)' == 'Debug' or ($(RuntimeIdentifier.StartsWith('win')) and '$(OS)' == 'Windows_NT') or ($(RuntimeIdentifier.StartsWith('linux')) and '$(OS)' == 'Unix')">
+    <PublishAot>true</PublishAot>
+  </PropertyGroup>-->
+
+  <ItemGroup>
+    <PackageReference Include="System.CommandLine" />
+    <PackageReference Include="Terminal.Gui" />
+    <PackageReference Include="Terminal.Gui.Editor" />
+    <!-- Terminal.Gui needs the native library only for TextMate syntax highlighting, which is not used (remove next line if we need it)-->
+    <PackageReference Include="Onigwrap" ExcludeAssets="native" />
+    <!-- Terminal.Gui refers to 11.0.0, which has known vulnerabilities (remove this (and also in Tests) if Terminal.Gui is updated) -->
+    <PackageReference Include="System.Text.Json" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.CommandLine" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+    <PackageReference Include="Microsoft.Extensions.Logging" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="appsettings.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\LinuxCommanderEx.Core\LinuxCommanderEx.Core.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <!-- Enable configuration binding generator to avoid AOT warnings -->
+    <EnableConfigurationBindingGenerator>true</EnableConfigurationBindingGenerator>
+    <!-- Make the genearated files visible (from source generators)  -->
+    <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
+    <!-- Only include the default language resources (e.g., English) -->
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <!--<InvariantGlobalization>true</InvariantGlobalization>-->
+  </PropertyGroup>
+
+  <Target Name="DisplayOSVariables" BeforeTargets="BeforeBuild">
+    <Message Text="========================================" Importance="high" />
+    <Message Text="OS: $(OS)" Importance="high" />
+    <Message Text="Configuration: $(Configuration)" Importance="high" />
+    <Message Text="RuntimeIdentifier: $(RuntimeIdentifier)" Importance="high" />
+    <Message Text="PublishAot: $(PublishAot)" Importance="high" />
+    <Message Text="========================================" Importance="high" />
+  </Target>
+</Project>

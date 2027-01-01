@@ -1,0 +1,49 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 18
+VisualStudioVersion = 18.1.11312.151
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LinuxCommanderEx.Core", "src\LinuxCommanderEx.Core\LinuxCommanderEx.Core.csproj", "{A1B2C3D4-E5F6-4A5B-8C9D-0E1F2A3B4C5D}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LinuxCommanderEx.Tests", "tests\LinuxCommanderEx.Tests\LinuxCommanderEx.Tests.csproj", "{C3D4E5F6-A7B8-6C7D-0E1F-2A3B4C5D6E7F}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LinuxCommanderEx.Tui", "src\LinuxCommanderEx.Tui\LinuxCommanderEx.Tui.csproj", "{EE2DFF85-0523-8DD5-C7F0-33CA8CB72DB6}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TestApp", "TestApp\TestApp.csproj", "{0FF6A567-461A-41FE-9345-3D8BDB267732}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution Items", "{7548C2E4-CE83-481F-A429-D81AEAE0380C}"
+	ProjectSection(SolutionItems) = preProject
+		Directory.Build.props = Directory.Build.props
+		Directory.Packages.props = Directory.Packages.props
+		nuget.config = nuget.config
+	EndProjectSection
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{A1B2C3D4-E5F6-4A5B-8C9D-0E1F2A3B4C5D}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A1B2C3D4-E5F6-4A5B-8C9D-0E1F2A3B4C5D}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A1B2C3D4-E5F6-4A5B-8C9D-0E1F2A3B4C5D}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A1B2C3D4-E5F6-4A5B-8C9D-0E1F2A3B4C5D}.Release|Any CPU.Build.0 = Release|Any CPU
+		{C3D4E5F6-A7B8-6C7D-0E1F-2A3B4C5D6E7F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{C3D4E5F6-A7B8-6C7D-0E1F-2A3B4C5D6E7F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{C3D4E5F6-A7B8-6C7D-0E1F-2A3B4C5D6E7F}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{C3D4E5F6-A7B8-6C7D-0E1F-2A3B4C5D6E7F}.Release|Any CPU.Build.0 = Release|Any CPU
+		{EE2DFF85-0523-8DD5-C7F0-33CA8CB72DB6}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{EE2DFF85-0523-8DD5-C7F0-33CA8CB72DB6}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{EE2DFF85-0523-8DD5-C7F0-33CA8CB72DB6}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{EE2DFF85-0523-8DD5-C7F0-33CA8CB72DB6}.Release|Any CPU.Build.0 = Release|Any CPU
+		{0FF6A567-461A-41FE-9345-3D8BDB267732}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{0FF6A567-461A-41FE-9345-3D8BDB267732}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{0FF6A567-461A-41FE-9345-3D8BDB267732}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{0FF6A567-461A-41FE-9345-3D8BDB267732}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {520F9A74-2280-42E4-B370-A23C99662E28}
+	EndGlobalSection
+EndGlobal

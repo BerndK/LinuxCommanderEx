@@ -1,0 +1,23 @@
+<Project>
+  <!--
+    Central product information: applies to all assemblies of the solution, do not repeat it in the .csproj files.
+    see https://learn.microsoft.com/en-us/dotnet/core/project-sdk/msbuild-props#generateassemblyinfo
+    Version History:
+    0.8.5 Initial version
+  -->
+  <PropertyGroup>
+    <Version>0.8.5</Version>
+    <Company>BK</Company>
+    <Authors>Bernd Klaiber</Authors>
+    <Copyright>© 2026, Bernd Klaiber</Copyright>
+    <Product>LinuxCommanderEx</Product>
+    <Description>Manage your Linux servers in the terminal (locally or via SSH)</Description>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+</Project>
